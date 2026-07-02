@@ -63,6 +63,10 @@ Feature-folder structure: each feature owns its screens, hooks, store, and
 validation. Config flows from `.env` → `app.config.js` (`expo.extra`) →
 `src/config/env.ts` (typed accessor) → the rest of the app.
 
+For a full walkthrough of the components, data/request flow, data stores, and
+external services — with a diagram — see
+[`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+
 ## Prerequisites
 
 - Node.js 20+
@@ -116,6 +120,38 @@ is a server-side secret and must never ship in the app). Set the default
 Firebase project in `.firebaserc` (`your-firebase-project-id`) to your project
 id, or run `firebase use --add`.
 
+#### Environment variables
+
+**Client (`.env`)** — read by `app.config.js` and exposed via `expo.extra`:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `FIREBASE_API_KEY` | Yes | Firebase client API key (public-by-design; see [Security](#security)). |
+| `FIREBASE_AUTH_DOMAIN` | Yes | Firebase auth domain (`<project-id>.firebaseapp.com`). |
+| `FIREBASE_PROJECT_ID` | Yes | Firebase project id. |
+| `FIREBASE_STORAGE_BUCKET` | Yes | Firebase storage bucket. |
+| `FIREBASE_MESSAGING_SENDER_ID` | Yes | Firebase messaging sender id. |
+| `FIREBASE_APP_ID` | Yes | Firebase app id. |
+| `AGORA_APP_ID` | No* | Agora App ID. Optional so the app can boot Firebase-only; **required for video**. |
+| `AGORA_TOKEN_SERVER_URL` | No | Deployed `getAgoraToken` function URL. Empty = Agora testing mode (null token, dev only). |
+| `EAS_PROJECT_ID` | No | EAS project id (from `eas init`); only for EAS builds. |
+| `EXPO_OWNER` | No | Expo account/org name; only for EAS builds. |
+| `GOOGLE_SERVICES_JSON` | No | Path override for `google-services.json` (default `./google-services.json`). |
+| `GOOGLE_SERVICES_INFO_PLIST` | No | Path override for `GoogleService-Info.plist` (default `./GoogleService-Info.plist`). |
+| `APP_NAME` / `APP_SLUG` | No | App display name / Expo slug overrides. |
+| `ANDROID_PACKAGE` / `IOS_BUNDLE_IDENTIFIER` | No | Native package / bundle id overrides (default `com.example.debate`). |
+
+The required Firebase vars throw a clear error at startup if missing
+(`src/config/env.ts`), so a misconfigured build fails loudly.
+
+**Server (`functions/.env`)** — read by the Cloud Functions runtime; never
+shipped in the app:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `AGORA_APP_ID` | Yes | Agora App ID. |
+| `AGORA_APP_CERTIFICATE` | Yes | **Secret.** Signs short-lived RTC tokens. Keep server-side only. |
+
 ### 5. Deploy Firestore rules, indexes, and functions
 
 ```bash
@@ -146,6 +182,27 @@ npm run android   # or: npm run ios
 > **Note:** `react-native-agora` includes native code, so it cannot run in Expo
 > Go. Use a [development build](https://docs.expo.dev/develop/development-builds/introduction/)
 > (`expo-dev-client` is already included) or EAS Build.
+
+## Usage
+
+Once the app is running and a user is signed in, a debate moves through three
+statuses — `scheduled` → `live` → `completed`:
+
+1. **Sign up / log in** with email + password (Debates tab requires auth).
+2. **Create a debate** — enter a topic; you become **Side A** and the debate is
+   `scheduled` with the Side B slot open.
+3. **A second user joins** the debate as **Side B** from its detail screen.
+4. **Start the debate** — as the creator, once Side B has joined, tap *Start*.
+   The status flips to `live` and both debaters can enter the live screen.
+5. **Go live** — both debaters publish camera + mic; everyone else joins as
+   **audience** and watches the 1v1 video.
+6. **Vote** — audience members vote for Side A or Side B (one vote per user,
+   enforced server-side). Tallies update live for everyone.
+7. **End** — the creator ends the debate; status becomes `completed`, and a
+   Cloud Function tallies the votes and updates each debater's win/loss record.
+
+See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for how each step maps to
+screens, hooks, services, and Firestore documents.
 
 ## Security
 
