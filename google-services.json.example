@@ -1,0 +1,30 @@
+{
+  "_comment": "TEMPLATE — download the real google-services.json from your Firebase project (Project settings > Your apps > Android app) and save it as google-services.json in the project root. That file is gitignored. The AIza... value is a Firebase CLIENT key and is public-by-design (it ships in every APK); access control is enforced by Firestore rules + App Check, not by this key.",
+  "project_info": {
+    "project_number": "YOUR_MESSAGING_SENDER_ID",
+    "project_id": "your-firebase-project-id",
+    "storage_bucket": "your-firebase-project-id.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:YOUR_MESSAGING_SENDER_ID:android:YOUR_ANDROID_APP_ID",
+        "android_client_info": {
+          "package_name": "com.example.debate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "YOUR_FIREBASE_ANDROID_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,76 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+functions/node_modules/
+
+# Expo / Metro
+.expo/
+dist/
+build/
+out/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Python (in case tooling is added)
+.venv/
+venv/
+env/
+__pycache__/
+
+# Next / Vercel (not used here, kept for safety)
+.next/
+.vercel/
+
+# debug / logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# macOS
+.DS_Store
+
+# ── Secrets & local env ───────────────────────────────────
+# Never commit real environment files. `.env.example` IS committed.
+.env
+.env.*
+!.env.example
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Firebase native client config — download these into the project root from
+# your own Firebase project. The committed *.example files are templates.
+google-services.json
+GoogleService-Info.plist
+.runtimeconfig.json
+
+# Keys / certificates / keypairs
+*.pem
+*.key
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+id.json
+*keypair*.json
+wallet*.json
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# TypeScript / native build junk
+*.tsbuildinfo
+.kotlin/
+*.orig.*
+
+# Generated native folders
+/ios
+/android
+
+# Editor / tool settings
+.claude/

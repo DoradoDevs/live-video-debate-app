@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper Functions ─────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isDebateCreator(debateData) {
+      return request.auth.uid == debateData.creatorId;
+    }
+
+    // ─── Users ────────────────────────────────────────────
+    match /users/{userId} {
+      // Anyone authenticated can read user profiles
+      allow read: if isAuthenticated();
+
+      // Users can only create their own profile
+      allow create: if isAuthenticated()
+                    && isOwner(userId)
+                    && request.resource.data.keys().hasAll([
+                         'username', 'email', 'wins', 'losses', 'createdAt'
+                       ])
+                    && request.resource.data.wins == 0
+                    && request.resource.data.losses == 0;
+
+      // Users can only update their own profile, and cannot modify wins/losses directly
+      allow update: if isAuthenticated()
+                    && isOwner(userId)
+                    && !request.resource.data.diff(resource.data).affectedKeys()
+                        .hasAny(['wins', 'losses', 'createdAt', 'email']);
+
+      allow delete: if false;
+    }
+
+    // ─── Debates ──────────────────────────────────────────
+    match /debates/{debateId} {
+      // Anyone authenticated can read debates
+      allow read: if isAuthenticated();
+
+      // Authenticated users can create debates
+      allow create: if isAuthenticated()
+                    && request.resource.data.creatorId == request.auth.uid
+                    && request.resource.data.sideAUserId == request.auth.uid
+                    && request.resource.data.status == 'scheduled'
+                    && request.resource.data.votesSideA == 0
+                    && request.resource.data.votesSideB == 0;
+
+      // Only the creator can update a debate
+      // Or a user joining as Side B (limited fields)
+      allow update: if isAuthenticated()
+                    && (
+                      // Creator can update
+                      isDebateCreator(resource.data)
+                      ||
+                      // Someone joining as Side B
+                      (
+                        resource.data.sideBUserId == null
+                        && request.resource.data.sideBUserId == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys()
+                            .hasOnly(['sideBUserId'])
+                      )
+                    );
+
+      // Only creator can delete, and only if scheduled
+      allow delete: if isAuthenticated()
+                    && isDebateCreator(resource.data)
+                    && resource.data.status == 'scheduled';
+
+      // ─── Votes (subcollection) ──────────────────────────
+      match /votes/{voteId} {
+        allow read: if isAuthenticated();
+
+        // Users can only create a vote for themselves
+        // voteId must equal the user's UID (prevents duplicate votes)
+        allow create: if isAuthenticated()
+                      && voteId == request.auth.uid
+                      && request.resource.data.userId == request.auth.uid
+                      && request.resource.data.votedFor in ['A', 'B']
+                      && request.resource.data.debateId == debateId;
+
+        // No updating or deleting votes
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}
